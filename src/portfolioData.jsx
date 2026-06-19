@@ -40,6 +40,7 @@ export const portfolioData = {
         title: "restorant meniu",
         description: "meniu for restorant show main feauture is the food and the price ",
         image: "/new3.png", // Place your image in the public folder and update this path (e.g., "/project1.png")
+        image: "/sarin.png",
         tags: ["html", "css", "javascript"],
         // github: "#",
         demo: "https://newdonerbox.vercel.app/",
