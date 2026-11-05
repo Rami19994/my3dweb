@@ -1,4 +1,6 @@
-import React, { Suspense } from 'react';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -7,12 +9,16 @@ import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Canvas3D from './components/Canvas3D';
+import AdminDashboard from './admin/AdminDashboard';
 
-function App() {
+function PublicPortfolio() {
+  const { settings } = usePortfolio();
+  const dir = settings?.site?.direction || 'ltr';
+
   return (
     <>
       <Canvas3D />
-      <div className="app-container" style={{ position: 'relative', zIndex: 10 }}>
+      <div className="app-container" dir={dir} style={{ position: 'relative', zIndex: 10 }}>
         <Navbar />
         <main>
           <Hero />
@@ -24,6 +30,20 @@ function App() {
         <Footer />
       </div>
     </>
+  );
+}
+
+function App() {
+  return (
+    <PortfolioProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<PublicPortfolio />} />
+          <Route path="/admin/*" element={<AdminDashboard />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </PortfolioProvider>
   );
 }
 

@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { FaBars, FaTimes } from 'react-icons/fa';
+import { usePortfolio } from '../context/PortfolioContext';
 
 const Navbar = () => {
+  const { settings } = usePortfolio();
   const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -11,6 +15,14 @@ const Navbar = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const navItems = [
+    { id: 'home', label: settings.navbar.home },
+    { id: 'about', label: settings.navbar.about },
+    { id: 'skills', label: settings.navbar.skills },
+    { id: 'projects', label: settings.navbar.projects },
+    { id: 'contact', label: settings.navbar.contact },
+  ];
 
   return (
     <motion.nav
@@ -28,24 +40,46 @@ const Navbar = () => {
         justifyContent: 'center',
         zIndex: 100,
         transition: 'all 0.3s ease',
-        background: scrolled ? 'var(--glass-bg)' : 'transparent',
-        backdropFilter: scrolled ? 'blur(12px)' : 'none',
-        borderBottom: scrolled ? '1px solid var(--glass-border)' : 'none',
+        background: scrolled || mobileOpen ? 'rgba(10, 10, 15, 0.85)' : 'transparent',
+        backdropFilter: scrolled || mobileOpen ? 'blur(14px)' : 'none',
+        borderBottom: scrolled || mobileOpen ? '1px solid var(--glass-border)' : 'none',
       }}
     >
       <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-        <a href="#home" style={{ fontSize: '1.5rem', fontWeight: '800', fontFamily: 'Space Grotesk' }}>
-          Rami<span className="text-gradient">.dev</span>
+        <a
+          href="#home"
+          style={{
+            fontSize: '1.5rem',
+            fontWeight: '800',
+            fontFamily: 'Space Grotesk, Cairo, sans-serif',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.6rem',
+          }}
+        >
+          {settings.site.logoUrl && (
+            <img
+              src={settings.site.logoUrl}
+              alt={settings.site.brandPrimary}
+              style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }}
+            />
+          )}
+          <span>
+            {settings.site.brandPrimary}
+            <span className="text-gradient">{settings.site.brandHighlight}</span>
+          </span>
         </a>
-        <ul style={{ display: 'flex', gap: '2rem' }}>
-          {['Home', 'About', 'Skills', 'Projects', 'Contact'].map((item) => (
-            <li key={item}>
-              <a 
-                href={`#${item.toLowerCase()}`} 
-                style={{ 
-                  fontSize: '0.9rem', 
+
+        {/* Desktop Nav */}
+        <ul className="desktop-nav" style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>
+          {navItems.map((item) => (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                style={{
+                  fontSize: '0.95rem',
                   fontWeight: '500',
-                  color: 'var(--text-secondary)'
+                  color: 'var(--text-secondary)',
                 }}
                 onMouseOver={(e) => {
                   e.target.style.color = 'var(--text-primary)';
@@ -56,12 +90,59 @@ const Navbar = () => {
                   e.target.style.textShadow = 'none';
                 }}
               >
-                {item}
+                {item.label}
               </a>
             </li>
           ))}
         </ul>
+
+        {/* Mobile Toggle */}
+        <button
+          className="mobile-nav-btn"
+          onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label="Toggle Menu"
+          style={{
+            display: 'none',
+            background: 'none',
+            border: 'none',
+            color: 'var(--text-primary)',
+            fontSize: '1.4rem',
+            cursor: 'pointer',
+          }}
+        >
+          {mobileOpen ? <FaTimes /> : <FaBars />}
+        </button>
       </div>
+
+      {/* Mobile Menu Dropdown */}
+      {mobileOpen && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 'var(--nav-height)',
+            left: 0,
+            width: '100%',
+            background: 'rgba(8, 8, 12, 0.96)',
+            backdropFilter: 'blur(16px)',
+            borderBottom: '1px solid var(--glass-border)',
+            padding: '1.5rem 24px',
+          }}
+        >
+          <ul style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+            {navItems.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  onClick={() => setMobileOpen(false)}
+                  style={{ fontSize: '1.05rem', fontWeight: '500', color: 'var(--text-primary)', display: 'block' }}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </motion.nav>
   );
 };
