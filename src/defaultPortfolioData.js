@@ -90,8 +90,8 @@ export const defaultProjects = [
   {
     title: "Restaurant Digital Menu",
     description: "Interactive digital menu for restaurants showcasing food categories, featured dishes, and live pricing.",
-    image: "/new3.png",
-    gallery: [],
+    image: "/sarin.png",
+    gallery: ["/new3.png"],
     video: "",
     videos: [],
     tags: ["HTML", "CSS", "JavaScript"],
