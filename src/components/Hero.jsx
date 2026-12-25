@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 import { isValidUrl } from '../utils/media';
 
 const Hero = () => {
-  const { settings } = usePortfolio();
+  const { settings, lang } = useSiteContent();
   const { hero } = settings;
 
   return (
@@ -18,7 +18,7 @@ const Hero = () => {
         >
           {hero.badge && (
             <motion.p
-              style={{ color: 'var(--accent-primary)', fontFamily: 'Space Grotesk, Cairo, sans-serif', fontWeight: '600', marginBottom: '1rem', letterSpacing: '2px' }}
+              style={{ color: 'var(--accent-primary)', fontFamily: 'Space Grotesk, Cairo, sans-serif', fontWeight: '600', marginBottom: '1rem', letterSpacing: lang === 'ar' ? 'normal' : '2px' }}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.4 }}

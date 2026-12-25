@@ -15,10 +15,17 @@ import {
 } from 'react-icons/fa';
 import MediaUploader from './MediaUploader';
 import { uploadMediaFile, parseVideoSource } from '../utils/media';
+import { projectTranslations } from '../arabicContent';
 
 const EMPTY_PROJECT = {
   title: '',
   description: '',
+  title_ar: '',
+  description_ar: '',
+  client: '',
+  client_ar: '',
+  result: '',
+  result_ar: '',
   image: '',
   gallery: [],
   video: '',
@@ -72,6 +79,8 @@ export default function ProjectsAdminTab({
     }
     setEditingProject({
       ...proj,
+      title_ar: proj.title_ar || projectTranslations[proj.title]?.title || '',
+      description_ar: proj.description_ar || projectTranslations[proj.title]?.description || '',
       gallery: Array.isArray(proj.gallery) ? [...proj.gallery] : [],
       videos: existingVideos.map((v, idx) => (typeof v === 'string' ? { url: v, title: `فيديو ${idx + 1}` } : { ...v })),
       tags: Array.isArray(proj.tags) ? [...proj.tags] : [],
@@ -377,7 +386,7 @@ export default function ProjectsAdminTab({
           <form onSubmit={handleSaveProject}>
             <div className="admin-grid-2">
               <div className="admin-field">
-                <label>اسم المشروع *</label>
+                <label>اسم المشروع بالإنجليزي *</label>
                 <input
                   className="admin-input"
                   required
@@ -401,7 +410,7 @@ export default function ProjectsAdminTab({
             </div>
 
             <div className="admin-field">
-              <label>وصف المشروع وتفاصيله</label>
+              <label>وصف المشروع بالإنجليزي</label>
               <textarea
                 className="admin-textarea"
                 rows="4"
@@ -409,6 +418,43 @@ export default function ProjectsAdminTab({
                 onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
                 placeholder="اشرح مميزات المشروع والهدف منه..."
               />
+            </div>
+
+            {/* Arabic text, client and result */}
+            <div className="admin-field">
+              <label>اسم المشروع بالعربي</label>
+              <input
+                className="admin-input"
+                value={editingProject.title_ar || ''}
+                onChange={(e) => setEditingProject({ ...editingProject, title_ar: e.target.value })}
+              />
+            </div>
+            <div className="admin-field">
+              <label>وصف المشروع بالعربي</label>
+              <textarea
+                className="admin-textarea"
+                rows="4"
+                value={editingProject.description_ar || ''}
+                onChange={(e) => setEditingProject({ ...editingProject, description_ar: e.target.value })}
+              />
+            </div>
+            <div className="admin-grid-2">
+              {[
+                ['client_ar', 'من استخدم المشروع (عربي)', 'اسم المطعم أو الشركة'],
+                ['client', 'من استخدم المشروع (إنجليزي)', 'Restaurant or company name'],
+                ['result_ar', 'النتيجة: ماذا وفّر؟ (عربي)', 'وقت، أخطاء، أو مال، برقم حقيقي'],
+                ['result', 'النتيجة: ماذا وفّر؟ (إنجليزي)', 'Time, errors, or money saved'],
+              ].map(([key, label, placeholder]) => (
+                <div className="admin-field" key={key}>
+                  <label>{label}</label>
+                  <input
+                    className="admin-input"
+                    value={editingProject[key] || ''}
+                    onChange={(e) => setEditingProject({ ...editingProject, [key]: e.target.value })}
+                    placeholder={placeholder}
+                  />
+                </div>
+              ))}
             </div>
 
             {/* Tags */}
@@ -850,3 +896,4 @@ export default function ProjectsAdminTab({
     </div>
   );
 }
+

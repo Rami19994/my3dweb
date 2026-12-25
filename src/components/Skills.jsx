@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 import { renderSkillIcon } from '../utils/icons';
 
 const SkillCard = ({ title, icon, desc, index }) => {
@@ -40,7 +40,7 @@ const SkillCard = ({ title, icon, desc, index }) => {
 };
 
 const Skills = () => {
-  const { settings } = usePortfolio();
+  const { settings } = useSiteContent();
   const { skills } = settings;
 
   return (
@@ -54,7 +54,7 @@ const Skills = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
             gap: '2rem',
             marginTop: '3rem',
           }}

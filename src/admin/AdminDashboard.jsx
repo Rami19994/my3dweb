@@ -20,13 +20,15 @@ import {
   FaCopy,
   FaCheckCircle,
   FaDatabase,
+  FaTags,
 } from 'react-icons/fa';
 import { usePortfolio } from '../context/PortfolioContext';
-import { mergeWithDefaults } from '../defaultPortfolioData';
+import { mergeWithDefaults, localizeSettings, isArabicField } from '../defaultPortfolioData';
 import { SKILL_ICONS, SOCIAL_ICONS, renderSkillIcon, renderSocialIcon } from '../utils/icons';
 import { formatBytes } from '../utils/media';
 import MediaUploader from './MediaUploader';
 import ProjectsAdminTab from './ProjectsAdminTab';
+import OffersAdminTab from './OffersAdminTab';
 import './AdminStyles.css';
 
 const TOKEN_KEY = 'cosmos4tec_admin_token';
@@ -47,7 +49,10 @@ export default function AdminDashboard() {
   // Dashboard state
   const [activeTab, setActiveTab] = useState('site');
   const [dbConnected, setDbConnected] = useState(null);
-  const [draftSettings, setDraftSettings] = useState(() => mergeWithDefaults(publicSettings));
+  const [fullDraft, setFullDraft] = useState(() => mergeWithDefaults(publicSettings));
+  // The forms show one language at a time; shared fields are the same in both.
+  const [editLang, setEditLang] = useState('ar');
+  const draftSettings = localizeSettings(fullDraft, editLang);
   const [savingSettings, setSavingSettings] = useState(false);
   const [adminProjects, setAdminProjects] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -85,7 +90,7 @@ export default function AdminDashboard() {
         if (portfolioRes.ok) {
           const pData = await portfolioRes.json();
           if (pData.settings) {
-            setDraftSettings(mergeWithDefaults(pData.settings));
+            setFullDraft(mergeWithDefaults(pData.settings));
           }
         }
         if (projRes.ok) {
@@ -186,11 +191,11 @@ export default function AdminDashboard() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(draftSettings),
+        body: JSON.stringify(fullDraft),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'فشل حفظ الإعدادات');
-      setDraftSettings(mergeWithDefaults(data.settings));
+      setFullDraft(mergeWithDefaults(data.settings));
       await refreshPortfolio();
       showToast('success', 'تم حفظ التعديلات وتحديث الموقع الأساسي بنجاح!');
     } catch (err) {
@@ -356,6 +361,7 @@ export default function AdminDashboard() {
     { id: 'about', label: 'قسم من نحن (About)', icon: <FaInfoCircle /> },
     { id: 'skills', label: 'المهارات والخدمات', icon: <FaLayerGroup /> },
     { id: 'projects', label: `المشاريع (${adminProjects.length})`, icon: <FaFolderOpen /> },
+    { id: 'offers', label: 'الباقات وآراء العملاء', icon: <FaTags /> },
     { id: 'contact', label: 'الهاتف والتواصل', icon: <FaPhoneAlt /> },
     { id: 'navbar', label: 'شريط التنقل العلوي', icon: <FaBars /> },
     {
@@ -367,12 +373,16 @@ export default function AdminDashboard() {
   ];
 
   const updateSection = (sectionKey, patch) => {
-    setDraftSettings((prev) => ({
+    const shared = {};
+    const arabic = {};
+    for (const [key, value] of Object.entries(patch)) {
+      const target = editLang === 'ar' && isArabicField(sectionKey, key) ? arabic : shared;
+      target[key] = value;
+    }
+    setFullDraft((prev) => ({
       ...prev,
-      [sectionKey]: {
-        ...prev[sectionKey],
-        ...patch,
-      },
+      [sectionKey]: { ...prev[sectionKey], ...shared },
+      ar: { ...prev.ar, [sectionKey]: { ...prev.ar[sectionKey], ...arabic } },
     }));
   };
 
@@ -440,10 +450,24 @@ export default function AdminDashboard() {
               <span style={{ color: '#94a3b8', fontSize: '0.88rem' }}>مرحباً، {adminUser}</span>
             </div>
 
-            {['site', 'hero', 'about', 'skills', 'contact', 'navbar'].includes(activeTab) && (
+            {['site', 'hero', 'about', 'skills', 'projects', 'offers', 'contact', 'navbar'].includes(activeTab) && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+              <span style={{ color: '#94a3b8', fontSize: '0.88rem' }}>لغة النصوص:</span>
+              {[['ar', 'العربية'], ['en', 'English']].map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={editLang === code}
+                  className={`admin-btn ${editLang === code ? 'admin-btn-primary' : ''}`}
+                  onClick={() => setEditLang(code)}
+                >
+                  {label}
+                </button>
+              ))}
               <button type="button" className="admin-btn admin-btn-primary" disabled={savingSettings} onClick={handleSaveSettings}>
                 <FaSave /> {savingSettings ? 'جاري حفظ التغييرات...' : 'حفظ جميع التغييرات'}
               </button>
+              </div>
             )}
           </div>
 
@@ -525,14 +549,14 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="admin-field">
-                  <label>اتجاه عرض الصفحة الأساسية</label>
+                  <label>لغة الموقع للزائر الجديد</label>
                   <select
                     className="admin-select"
-                    value={draftSettings.site.direction || 'ltr'}
-                    onChange={(e) => updateSection('site', { direction: e.target.value })}
+                    value={draftSettings.site.defaultLanguage}
+                    onChange={(e) => updateSection('site', { defaultLanguage: e.target.value })}
                   >
-                    <option value="ltr">من اليسار إلى اليمين (English / LTR)</option>
-                    <option value="rtl">من اليمين إلى اليسار (العربية / RTL)</option>
+                    <option value="ar">العربية</option>
+                    <option value="en">English</option>
                   </select>
                 </div>
               </div>
@@ -961,7 +985,7 @@ export default function AdminDashboard() {
           {activeTab === 'projects' && (
             <ProjectsAdminTab
               projectsSection={draftSettings.projectsSection}
-              onChangeProjectsSection={(nextSec) => setDraftSettings({ ...draftSettings, projectsSection: nextSec })}
+              onChangeProjectsSection={(nextSec) => updateSection('projectsSection', nextSec)}
               onSaveSettings={handleSaveSettings}
               savingSettings={savingSettings}
               adminProjects={adminProjects}
@@ -969,6 +993,16 @@ export default function AdminDashboard() {
               token={token}
               onNotify={showToast}
               onRefreshPublic={refreshPortfolio}
+            />
+          )}
+
+          {activeTab === 'offers' && (
+            <OffersAdminTab
+              packages={draftSettings.packages}
+              testimonials={draftSettings.testimonials}
+              onChange={updateSection}
+              onSave={handleSaveSettings}
+              saving={savingSettings}
             />
           )}
 
@@ -1019,6 +1053,18 @@ export default function AdminDashboard() {
                       placeholder="contact@cosmos4tec.com"
                     />
                   </div>
+                </div>
+
+                <div className="admin-field">
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draftSettings.contact.showEmail)}
+                      onChange={(e) => updateSection('contact', { showEmail: e.target.checked })}
+                      style={{ width: '18px', height: '18px' }}
+                    />
+                    إظهار البريد الإلكتروني في الموقع (فعّله بعد أن ترسل إيميل لنفسك وتتأكد أنه وصل)
+                  </label>
                 </div>
 
                 <div className="admin-grid-2">
@@ -1314,6 +1360,14 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div className="admin-field">
+                  <label>رابط الباقات (Packages)</label>
+                  <input
+                    className="admin-input"
+                    value={draftSettings.navbar.packages}
+                    onChange={(e) => updateSection('navbar', { packages: e.target.value })}
+                  />
+                </div>
+                <div className="admin-field">
                   <label>رابط المشاريع (Projects)</label>
                   <input
                     className="admin-input"
@@ -1516,3 +1570,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

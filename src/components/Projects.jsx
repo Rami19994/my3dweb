@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaGithub, FaExternalLinkAlt, FaTimes, FaPlay, FaImages, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 import { isValidUrl, parseVideoSource } from '../utils/media';
 
 function getProjectImages(project) {
@@ -20,18 +20,18 @@ function getProjectImages(project) {
   return list;
 }
 
-function getProjectVideos(project) {
+function getProjectVideos(project, videoLabel) {
   const list = [];
   const seen = new Set();
   if (isValidUrl(project.video)) {
     const u = project.video.trim();
     seen.add(u);
-    list.push({ url: u, title: 'Video 1' });
+    list.push({ url: u, title: `${videoLabel} 1` });
   }
   if (Array.isArray(project.videos)) {
-    project.videos.forEach((item, idx) => {
+    project.videos.forEach((item) => {
       const url = typeof item === 'string' ? item : item?.url;
-      const title = (typeof item === 'object' && item?.title) || `Video ${list.length + 1 || idx + 1}`;
+      const title = (typeof item === 'object' && item?.title) || `${videoLabel} ${list.length + 1}`;
       if (isValidUrl(url) && !seen.has(url.trim())) {
         seen.add(url.trim());
         list.push({ url: url.trim(), title });
@@ -41,9 +41,9 @@ function getProjectVideos(project) {
   return list;
 }
 
-const ProjectCard = ({ project, index, onOpenModal }) => {
+const ProjectCard = ({ project, index, onOpenModal, t }) => {
   const images = getProjectImages(project);
-  const videos = getProjectVideos(project);
+  const videos = getProjectVideos(project, t.video);
   const coverImage = images[0] || '';
 
   return (
@@ -151,6 +151,23 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
           {project.description}
         </p>
 
+        {(project.client || project.result) && (
+          <dl className="project-proof">
+            {project.client && (
+              <div>
+                <dt>{t.client}</dt>
+                <dd>{project.client}</dd>
+              </div>
+            )}
+            {project.result && (
+              <div>
+                <dt>{t.result}</dt>
+                <dd>{project.result}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
         {Array.isArray(project.tags) && project.tags.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
             {project.tags.map((tag, i) => (
@@ -189,7 +206,7 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
                 fontWeight: 500,
               }}
             >
-              <FaPlay size={12} /> Video Demo{videos.length > 1 ? ` (${videos.length})` : ''}
+              <FaPlay size={12} /> {t.videoDemo}{videos.length > 1 ? ` (${videos.length})` : ''}
             </button>
           )}
 
@@ -210,7 +227,7 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
                 fontWeight: 500,
               }}
             >
-              <FaImages size={13} /> Gallery ({images.length})
+              <FaImages size={13} /> {t.gallery} ({images.length})
             </button>
           )}
 
@@ -231,7 +248,7 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
                 fontWeight: 500,
               }}
             >
-              <FaExternalLinkAlt size={12} /> Try Live App
+              <FaExternalLinkAlt size={12} /> {t.tryApp}
             </button>
           )}
 
@@ -242,7 +259,7 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
               rel="noreferrer"
               style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-primary)', fontSize: '0.9rem', fontWeight: 500 }}
             >
-              <FaExternalLinkAlt size={12} /> Live Demo
+              <FaExternalLinkAlt size={12} /> {t.liveDemo}
             </a>
           )}
 
@@ -263,7 +280,7 @@ const ProjectCard = ({ project, index, onOpenModal }) => {
 };
 
 const Projects = () => {
-  const { settings, projects } = usePortfolio();
+  const { settings, projects, t } = useSiteContent();
   const { projectsSection } = settings;
   const [modal, setModal] = useState(null);
 
@@ -279,7 +296,7 @@ const Projects = () => {
             style={{
               display: 'flex',
               gap: '8px',
-              padding: '12px 56px 12px 16px',
+              padding: '12px 56px',
               background: 'rgba(255,255,255,0.04)',
               borderBottom: '1px solid var(--glass-border)',
               overflowX: 'auto',
@@ -300,7 +317,7 @@ const Projects = () => {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {v.title || `Video ${idx + 1}`}
+                {v.title || `${t.video} ${idx + 1}`}
               </button>
             ))}
           </div>
@@ -342,6 +359,7 @@ const Projects = () => {
           {imgs.length > 1 && (
             <button
               onClick={prev}
+              aria-label={t.previous}
               style={{
                 position: 'absolute',
                 left: '10px',
@@ -371,6 +389,7 @@ const Projects = () => {
           {imgs.length > 1 && (
             <button
               onClick={next}
+              aria-label={t.next}
               style={{
                 position: 'absolute',
                 right: '10px',
@@ -435,7 +454,7 @@ const Projects = () => {
             }}
           >
             {projects.map((project, index) => (
-              <ProjectCard key={project.id || index} project={project} index={index} onOpenModal={setModal} />
+              <ProjectCard key={project.id || index} project={project} index={index} onOpenModal={setModal} t={t} />
             ))}
           </div>
         </div>
@@ -478,6 +497,7 @@ const Projects = () => {
           >
             <button
               onClick={() => setModal(null)}
+              aria-label={t.close}
               style={{
                 position: 'absolute',
                 top: '12px',

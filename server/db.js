@@ -90,6 +90,9 @@ export async function ensureInitialized() {
       )
     `);
 
+    // Arabic text, client name and result of each project
+    await pool.query(`ALTER TABLE projects ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}'`);
+
     await pool.query(`
       CREATE TABLE IF NOT EXISTS media_files (
         id VARCHAR(64) PRIMARY KEY,
@@ -194,3 +197,4 @@ export async function ensureInitialized() {
 
   return initPromise;
 }
+

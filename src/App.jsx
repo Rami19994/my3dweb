@@ -1,19 +1,27 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
+import { PortfolioProvider, useSiteContent } from './context/PortfolioContext';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
+import Packages from './components/Packages';
+import Testimonials from './components/Testimonials';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Canvas3D from './components/Canvas3D';
 import AdminDashboard from './admin/AdminDashboard';
 
 function PublicPortfolio() {
-  const { settings } = usePortfolio();
-  const dir = settings?.site?.direction || 'ltr';
+  const { settings, lang, dir } = useSiteContent();
+  const { pageTitle } = settings.site;
+
+  useEffect(() => {
+    document.title = pageTitle || 'cosmos4tec';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+  }, [pageTitle, lang, dir]);
 
   return (
     <>
@@ -22,9 +30,11 @@ function PublicPortfolio() {
         <Navbar />
         <main>
           <Hero />
-          <About />
           <Skills />
           <Projects />
+          <Packages />
+          <Testimonials />
+          <About />
           <Contact />
         </main>
         <Footer />

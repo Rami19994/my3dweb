@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FaBars, FaTimes } from 'react-icons/fa';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 
 const Navbar = () => {
-  const { settings } = usePortfolio();
+  const { settings, lang, setLang, t } = useSiteContent();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -18,9 +18,10 @@ const Navbar = () => {
 
   const navItems = [
     { id: 'home', label: settings.navbar.home },
-    { id: 'about', label: settings.navbar.about },
     { id: 'skills', label: settings.navbar.skills },
     { id: 'projects', label: settings.navbar.projects },
+    { id: 'packages', label: settings.navbar.packages },
+    { id: 'about', label: settings.navbar.about },
     { id: 'contact', label: settings.navbar.contact },
   ];
 
@@ -64,7 +65,7 @@ const Navbar = () => {
               style={{ width: '36px', height: '36px', borderRadius: '8px', objectFit: 'cover' }}
             />
           )}
-          <span>
+          <span dir="ltr">
             {settings.site.brandPrimary}
             <span className="text-gradient">{settings.site.brandHighlight}</span>
           </span>
@@ -96,11 +97,22 @@ const Navbar = () => {
           ))}
         </ul>
 
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <button
+            type="button"
+            className="lang-toggle"
+            lang={lang === 'ar' ? 'en' : 'ar'}
+            onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+          >
+            {lang === 'ar' ? 'English' : 'العربية'}
+          </button>
+
         {/* Mobile Toggle */}
         <button
           className="mobile-nav-btn"
           onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label="Toggle Menu"
+          aria-label={t.toggleMenu}
+          aria-expanded={mobileOpen}
           style={{
             display: 'none',
             background: 'none',
@@ -112,6 +124,7 @@ const Navbar = () => {
         >
           {mobileOpen ? <FaTimes /> : <FaBars />}
         </button>
+        </div>
       </div>
 
       {/* Mobile Menu Dropdown */}

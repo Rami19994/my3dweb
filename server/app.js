@@ -2,13 +2,21 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { getPool, ensureInitialized } from './db.js';
 import { verifyPassword, hashPassword, signToken, requireAdmin } from './auth.js';
-import { mergeWithDefaults } from '../src/defaultPortfolioData.js';
+import { defaultSettings, mergeWithDefaults } from '../src/defaultPortfolioData.js';
 
 const CHUNK_SIZE = 2 * 1024 * 1024; // 2 MB per chunk (safe for TiDB 6MB row limit & Vercel 4.5MB limit)
 
 const apiApp = express();
 
 apiApp.use(express.json({ limit: '4mb' }));
+
+const DETAIL_FIELDS = ['title_ar', 'description_ar', 'client', 'client_ar', 'result', 'result_ar'];
+
+// Returns null when the request carries none of the fields, so an update keeps the stored ones.
+function pickProjectDetails(body) {
+  if (!DETAIL_FIELDS.some((key) => body[key] !== undefined)) return null;
+  return JSON.stringify(Object.fromEntries(DETAIL_FIELDS.map((key) => [key, String(body[key] || '').trim()])));
+}
 
 function normalizeProjectRow(row) {
   if (!row) return null;
@@ -28,6 +36,7 @@ function normalizeProjectRow(row) {
     id: Number(row.id),
     title: row.title || '',
     description: row.description || '',
+    ...Object.fromEntries(DETAIL_FIELDS.map((key) => [key, row.details?.[key] || ''])),
     image: row.image || '',
     gallery: parseArr(row.gallery),
     video: row.video || '',
@@ -241,15 +250,16 @@ apiApp.put('/api/admin/settings', requireAdmin, async (req, res) => {
   const current = mergeWithDefaults(existingRes.rows[0]?.value || {});
   const incoming = req.body || {};
 
-  const merged = mergeWithDefaults({
-    site: { ...current.site, ...(incoming.site || {}) },
-    navbar: { ...current.navbar, ...(incoming.navbar || {}) },
-    hero: { ...current.hero, ...(incoming.hero || {}) },
-    about: { ...current.about, ...(incoming.about || {}) },
-    skills: { ...current.skills, ...(incoming.skills || {}) },
-    projectsSection: { ...current.projectsSection, ...(incoming.projectsSection || {}) },
-    contact: { ...current.contact, ...(incoming.contact || {}) },
-  });
+  // contentVersion comes from the client: an admin page opened before an update
+  // sends none, and its untouched old copy is then replaced by the new defaults.
+  const next = { contentVersion: incoming.contentVersion, ar: {} };
+  for (const section of Object.keys(defaultSettings)) {
+    next[section] = { ...current[section], ...(incoming[section] || {}) };
+  }
+  for (const section of Object.keys(current.ar)) {
+    next.ar[section] = { ...current.ar[section], ...(incoming.ar?.[section] || {}) };
+  }
+  const merged = mergeWithDefaults(next);
 
   await pool.query(
     `INSERT INTO site_settings (key, value, updated_at)
@@ -282,8 +292,8 @@ apiApp.post('/api/admin/projects', requireAdmin, async (req, res) => {
   const nextOrder = Number(maxRes.rows[0]?.max_order || 0) + 1;
 
   const insertRes = await pool.query(
-    `INSERT INTO projects (title, description, image, gallery, video, videos, demo, github, iframe, tags, sort_order, visible)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+    `INSERT INTO projects (title, description, image, gallery, video, videos, demo, github, iframe, tags, sort_order, visible, details)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      RETURNING *`,
     [
       p.title.trim(),
@@ -298,6 +308,7 @@ apiApp.post('/api/admin/projects', requireAdmin, async (req, res) => {
       JSON.stringify(Array.isArray(p.tags) ? p.tags : []),
       p.sort_order ?? nextOrder,
       p.visible !== false,
+      pickProjectDetails(p) || '{}',
     ]
   );
 
@@ -344,8 +355,9 @@ apiApp.put('/api/admin/projects/:id', requireAdmin, async (req, res) => {
          tags = $10,
          sort_order = COALESCE($11, sort_order),
          visible = $12,
+         details = COALESCE($13::jsonb, details),
          updated_at = CURRENT_TIMESTAMP
-     WHERE id = $13
+     WHERE id = $14
      RETURNING *`,
     [
       p.title.trim(),
@@ -360,6 +372,7 @@ apiApp.put('/api/admin/projects/:id', requireAdmin, async (req, res) => {
       JSON.stringify(Array.isArray(p.tags) ? p.tags : []),
       p.sort_order !== undefined ? Number(p.sort_order) : null,
       p.visible !== false,
+      pickProjectDetails(p),
       id,
     ]
   );
@@ -548,3 +561,4 @@ apiApp.use((err, _req, res, _next) => {
 });
 
 export default apiApp;
+

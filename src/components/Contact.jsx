@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FaEnvelope, FaWhatsapp, FaMapMarkerAlt } from 'react-icons/fa';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 import { renderSocialIcon } from '../utils/icons';
+import { whatsappLink } from '../utils/whatsapp';
 
 const Contact = () => {
-  const { settings } = usePortfolio();
+  const { settings, t } = useSiteContent();
   const { contact } = settings;
 
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  const cleanPhoneDigits = (contact.phone || '').replace(/[^\d]/g, '');
+  const whatsappUrl = whatsappLink(contact.phone, t.whatsappMessage);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setFeedback({ type: 'error', text: 'Please fill in your name, email, and message.' });
+      setFeedback({ type: 'error', text: t.formIncomplete });
       return;
     }
 
@@ -29,14 +30,12 @@ const Contact = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to send message');
-      }
-      setFeedback({ type: 'success', text: 'Thank you! Your message has been sent successfully.' });
+      if (!res.ok) throw new Error(`Contact request failed: ${res.status}`);
+      setFeedback({ type: 'success', text: t.formSuccess });
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (err) {
-      setFeedback({ type: 'error', text: err.message || 'Could not send message. Please try again.' });
+      console.error(err);
+      setFeedback({ type: 'error', text: t.formFailed });
     } finally {
       setSending(false);
     }
@@ -85,7 +84,7 @@ const Contact = () => {
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '3rem' }}>
-              {contact.email && (
+              {contact.showEmail && contact.email && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                   <div
                     style={{
@@ -133,7 +132,7 @@ const Contact = () => {
                   <div>
                     <h4 style={{ fontSize: '1.05rem' }}>{contact.phoneLabel || 'WhatsApp'}</h4>
                     <a
-                      href={cleanPhoneDigits ? `https://wa.me/${cleanPhoneDigits}` : `tel:${contact.phone}`}
+                      href={whatsappUrl || `tel:${contact.phone}`}
                       target="_blank"
                       rel="noreferrer"
                       style={{ color: 'var(--text-secondary)', direction: 'ltr', display: 'inline-block' }}
@@ -300,7 +299,7 @@ const Contact = () => {
               )}
 
               <button type="submit" disabled={sending} className="btn-primary" style={{ marginTop: '0.5rem', width: '100%', opacity: sending ? 0.7 : 1 }}>
-                {sending ? 'Sending...' : contact.formSubmitText || 'Send Message'}
+                {sending ? t.sending : contact.formSubmitText || 'Send Message'}
               </button>
             </form>
           </motion.div>

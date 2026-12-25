@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 
 const About = () => {
-  const { settings } = usePortfolio();
+  const { settings } = useSiteContent();
   const { about } = settings;
 
   return (

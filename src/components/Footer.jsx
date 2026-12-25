@@ -1,8 +1,8 @@
 import React from 'react';
-import { usePortfolio } from '../context/PortfolioContext';
+import { useSiteContent } from '../context/PortfolioContext';
 
 const Footer = () => {
-  const { settings } = usePortfolio();
+  const { settings } = useSiteContent();
   const { site } = settings;
 
   return (
@@ -16,7 +16,7 @@ const Footer = () => {
       }}
     >
       <div className="container" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.8rem' }}>
-        <a href="#home" style={{ fontSize: '1.25rem', fontWeight: '800', fontFamily: 'Space Grotesk, Cairo, sans-serif' }}>
+        <a href="#home" dir="ltr" style={{ fontSize: '1.25rem', fontWeight: '800', fontFamily: 'Space Grotesk, Cairo, sans-serif' }}>
           {site.brandPrimary}
           <span className="text-gradient">{site.brandHighlight}</span>
         </a>
